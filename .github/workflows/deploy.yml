@@ -1,0 +1,30 @@
+# Деплой на собственный сервер по SSH при push в main
+name: Deploy to server
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # Ручной запуск из вкладки Actions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: DEPLOY_PATH
+          script: |
+            set -e
+            cd "${DEPLOY_PATH:-$HOME/telebot-ollama}"
+            git fetch origin
+            git checkout main
+            git reset --hard origin/main
+            docker compose pull --quiet 2>/dev/null || true
+            docker compose up -d --build
+            docker image prune -f
