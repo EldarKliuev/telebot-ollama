@@ -1,6 +1,11 @@
+import re
+import html
+
 import httpx
 from loguru import logger
 from bot.core.config import settings
+
+_THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 
 class OllamaService:
@@ -10,7 +15,13 @@ class OllamaService:
         self.base_url = settings.OLLAMA_BASE_URL
         self.model = settings.OLLAMA_MODEL
         self.system_prompt = settings.OLLAMA_SYSTEM_PROMPT
-    
+
+    @staticmethod
+    def _sanitize(text: str) -> str:
+        """Strip model reasoning tags and escape HTML for Telegram."""
+        text = _THINK_RE.sub("", text).strip()
+        return html.escape(text)
+
     async def generate(self, prompt: str, history: list[dict] | None = None) -> str:
         """
         Generate a response from Ollama model.
@@ -20,7 +31,7 @@ class OllamaService:
             history: Optional conversation history (list of message dicts)
             
         Returns:
-            Generated response text
+            Generated response text (HTML-safe)
             
         Raises:
             Exception: If Ollama API call fails
@@ -60,7 +71,7 @@ class OllamaService:
                 answer = result["message"]["content"]
                 
                 logger.info(f"Received response from Ollama ({len(answer)} chars)")
-                return answer
+                return self._sanitize(answer)
                 
         except httpx.TimeoutException:
             logger.error("Ollama request timed out")
