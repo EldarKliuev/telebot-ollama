@@ -1,30 +1,27 @@
-# TeleChat
+# telebot-ollama
 
-Простой Telegram-бот для общения с LLM через Ollama.
+Telegram bot that answers messages with a self-hosted LLM through [Ollama](https://ollama.com). Prompts go to your own Ollama server, not to a third-party AI API.
 
-## Требования
+## Features
 
-- Python 3.13+ (для локального запуска) или Docker
-- Ollama с моделью qwen3
-- Telegram Bot Token (от [@BotFather](https://t.me/botfather))
+- Works with any chat model available in Ollama (`qwen3` by default)
+- Configurable system prompt
+- Hides the reasoning (`<think>`) output of thinking models
+- Runs in Docker and deploys to a server over SSH with GitHub Actions
 
-## Настройка
+Each message is answered on its own: the bot does not keep conversation history.
 
-```bash
-cp .env.example .env
-```
+## Quick start
 
-Отредактируйте `.env` — укажите `BOT_TOKEN`.
-
-## Запуск через Docker
+You need Docker, a running Ollama server and a bot token from [@BotFather](https://t.me/BotFather).
 
 ```bash
-docker-compose up -d
-docker-compose exec ollama ollama pull qwen3
-docker-compose logs -f bot
+ollama pull qwen3
+cp .env.example .env   # set BOT_TOKEN
+docker compose up -d --build
 ```
 
-## Локальный запуск
+To run it without Docker, use Python 3.13 and set `OLLAMA_BASE_URL=http://localhost:11434` in `.env`:
 
 ```bash
 python -m venv .venv
@@ -33,21 +30,19 @@ pip install -r requirements.txt
 python -m bot
 ```
 
-## Команды бота
+## Configuration
 
-- `/start` — Приветствие
-- `/help` — Справка
+| Variable | Default | Description |
+|---|---|---|
+| `BOT_TOKEN` | required | Telegram bot token |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama address. `.env.example` uses `host.docker.internal` to reach Ollama on the Docker host |
+| `OLLAMA_MODEL` | `qwen3` | Model name |
+| `OLLAMA_SYSTEM_PROMPT` | `You are a helpful assistant.` | System prompt |
 
-## Структура проекта
+The bot has no user allowlist: anyone who finds it can use your model.
 
-```
-bot/
-├── __main__.py          # Точка входа
-├── core/
-│   └── config.py        # Конфигурация (pydantic-settings)
-├── handlers/
-│   ├── start.py         # /start, /help
-│   └── chat.py          # Обработка сообщений
-└── services/
-    └── ollama_service.py # Ollama API
-```
+## Stack
+
+Python 3.13, aiogram 3, httpx, pydantic-settings, Docker.
+
+Server deployment is described, in Russian, in [docs/DEPLOY.md](docs/DEPLOY.md).
